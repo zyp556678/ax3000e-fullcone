@@ -69,3 +69,12 @@
 - 原小米管理页 `http://192.168.31.1/` 仍 200；`/etc/nginx/conf.d/80.conf` 的 localhost server 未被改动。
 - 10:30 修正：流量大了以后 `iptables -v` 会把字节数显示成 `269K`，`api.lua` 的 `%d+` 解析不到，误报 PREROUTING 未生效。`api.lua` 的 IPT 命令已加 `-x`（数字原样输出），重装后 `active:true`、`pre.first:true`、`post.first:true`。
 - 390px 设备模拟（CDP `Emulation.setDeviceMetricsOverride`）下 `innerWidth=390, scrollWidth=390, 溢出元素=0`；桌面 1280px 与手机截图均复拍通过。
+
+## SSH 固化集成（2026-12-25 10:54，插件 v1.1.1）
+
+- 新包：`ax3000e-fullcone-plugin-v1.1.1.tar.gz`；以下为部署后的实测。
+- `install.sh` 从 `third_party/lemoeo-AX6S/auto_ssh.sh` 复制到 `/data/auto_ssh/auto_ssh.sh`（2455 字节，md5 `8854048d6931ce7ad268662a6439beea`，与包内一致），执行 `auto_ssh.sh install` 并设
+  `firewall.auto_ssh` include：type=script、path=/data/auto_ssh/auto_ssh.sh、enabled=1、reload=1。
+- 重装后：`/data/ax3000e-fullcone/VERSION`=1.1.1，`/data/ax3000e-fullcone/SSH.md`=1745 字节；
+  `/ax3000e-fullcone/api/status` 返回 200：active true、module_loaded true、pre.first true、post.first true、version 1.1.1。
+- `ps w` 仍可见 dropbear 和 nginx。**本轮未 reboot**（按用户要求先问）；auto_ssh 的 reboot 恢复此前已实测。

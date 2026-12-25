@@ -13,6 +13,7 @@ GitHub 仓库：https://github.com/zyp556678/ax3000e-fullcone
 - `xtables/libipt_FULLCONENAT.so` — 对应的 iptables 用户态扩展。
 - `web/` — 本地前端界面：`index.html` + `api.lua` + `nginx.conf`（不依赖外网资源）。
 - `install.sh` / `uninstall.sh` — 安装、卸载。
+- `third_party/lemoeo-AX6S/auto_ssh.sh` — 之前手动配置的 SSH 固化脚本（来自 lemoeo/AX6S），`install.sh` 会一并安装到 `/data/auto_ssh/auto_ssh.sh` 并设置 `firewall.auto_ssh` include（reload=1）；详见 [SSH.md](SSH.md)。
 - `third_party/netfilter-full-cone-nat/` — 上游 GPL-2.0 源码，来源和许可见下文。
 - `docs/` — Web 界面截图（桌面 / 手机）。
 - `tools/stun_filter_test.py` — 复现验证记录中的 STUN 过滤测试（Python 3 标准库；服务器列表见 `tools/stun_servers.txt`）。
@@ -21,13 +22,13 @@ GitHub 仓库：https://github.com/zyp556678/ax3000e-fullcone
 
 先确认路由器的 SSH 已开启。
 
-从 [Releases](https://github.com/zyp556678/ax3000e-fullcone/releases) 下载 `ax3000e-fullcone-plugin-v1.1.0.tar.gz`，然后：
+从 [Releases](https://github.com/zyp556678/ax3000e-fullcone/releases) 下载 `ax3000e-fullcone-plugin-v1.1.1.tar.gz`，然后：
 
 ```sh
-scp ax3000e-fullcone-plugin-v1.1.0.tar.gz root@192.168.31.1:/tmp/
+scp ax3000e-fullcone-plugin-v1.1.1.tar.gz root@192.168.31.1:/tmp/
 ssh root@192.168.31.1
 cd /tmp
-tar -xzf ax3000e-fullcone-plugin-v1.1.0.tar.gz
+tar -xzf ax3000e-fullcone-plugin-v1.1.1.tar.gz
 sh /tmp/ax3000e-fullcone-plugin/install.sh
 ```
 
@@ -46,6 +47,10 @@ ssh root@192.168.31.1 'sh /tmp/ax3000e-fullcone-plugin/install.sh'
 
 `web/.token` 是前端 POST 用的随机 token：`install.sh` 首次安装时从
 `/dev/urandom` 生成（已存在则保留，重复安装不会改变）。它不进仓库。
+
+`install.sh` 也会把 `third_party/lemoeo-AX6S/auto_ssh.sh` 装到 `/data/auto_ssh/auto_ssh.sh`，
+并设置 `firewall.auto_ssh` include（enabled=1 / reload=1），实现 SSH 固化（重启后自动恢复 SSH）。
+详见 [SSH.md](SSH.md)。不需要时执行 `sh /data/auto_ssh/auto_ssh.sh uninstall`。
 
 ## 前端界面
 
@@ -109,7 +114,8 @@ firewall 重载后自动重插两条规则。
 
 ## 许可
 
-- 本项目以 GPL-2.0 发布，见 [LICENSE](LICENSE)。
+- 本项目原创部分以 GPL-2.0 发布，见 [LICENSE](LICENSE)。
 - `third_party/netfilter-full-cone-nat/` 为 https://github.com/Chion82/netfilter-full-cone-nat
   （commit `0cf3b48fd7d2fa81d0297d1fff12bbd0580fc435`）的上游源码，GPL-2.0。
 - `xt_FULLCONENAT.ko` / `xtables/libipt_FULLCONENAT.so` 的构建来源见 [SOURCE.md](SOURCE.md)。
+- `third_party/lemoeo-AX6S/auto_ssh.sh` 来自 https://github.com/lemoeo/AX6S （未附 LICENSE，版权归原作者）。

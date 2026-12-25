@@ -22,7 +22,7 @@ else
     head -c 32 /dev/urandom | md5sum | cut -d' ' -f1 > "$DST/web/.token"
 fi
 cp "$SRC/uninstall.sh" "$DST/uninstall.sh"
-cp "$SRC/README.md" "$SRC/SOURCE.md" "$SRC/VERIFICATION.md" "$SRC/VERSION" "$DST/"
+cp "$SRC/README.md" "$SRC/SOURCE.md" "$SRC/VERIFICATION.md" "$SRC/VERSION" "$SRC/SSH.md" "$DST/"
 chmod 755 "$DST/ax3000e-fullcone.sh" "$DST/uninstall.sh" "$DST/web/api.lua"
 chmod 600 "$DST/web/.token"
 [ -f "$DST/firewall.config.before" ] || cp /etc/config/firewall "$DST/firewall.config.before"
@@ -39,6 +39,18 @@ uci set firewall.ax3000e_fullcone.path="$DST/ax3000e-fullcone.sh"
 uci set firewall.ax3000e_fullcone.enabled='1'
 uci set firewall.ax3000e_fullcone.reload='1'
 uci commit firewall
+
+# Integrated persistent SSH (auto_ssh): restore SSH after every boot/firewall reload.
+SSH_SRC="$SRC/third_party/lemoeo-AX6S/auto_ssh.sh"
+SSH_DIR=/data/auto_ssh
+if [ -f "$SSH_SRC" ]; then
+    mkdir -p "$SSH_DIR"
+    cp "$SSH_SRC" "$SSH_DIR/auto_ssh.sh"
+    chmod 755 "$SSH_DIR/auto_ssh.sh"
+    sh "$SSH_DIR/auto_ssh.sh" install
+    uci -q set firewall.auto_ssh.reload='1'
+    uci commit firewall
+fi
 
 /etc/init.d/firewall reload
 sleep 2
