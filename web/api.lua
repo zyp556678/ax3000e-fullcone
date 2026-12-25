@@ -7,6 +7,7 @@ local BASE = "/data/ax3000e-fullcone"
 local SCRIPT = BASE .. "/ax3000e-fullcone.sh"
 local TOKEN_FILE = BASE .. "/web/.token"
 local IPT = "/usr/sbin/iptables -w 10 -x"
+local cjson = require("cjson")
 
 local function readfile(path)
 	local f = io.open(path, "rb")
@@ -140,8 +141,153 @@ local function get_status()
 	}
 end
 
+local function ubus_json(cmd)
+	local out = sh("ubus call " .. cmd .. " 2>/dev/null")
+	local ok, v = pcall(cjson.decode, out)
+	if ok and type(v) == "table" then return v end
+	return nil
+end
+
+-- Read-only data for the dashboard page. All values come from the local
+-- system (ubus, procfs, DHCP leases); no data leaves the router.
+local function get_dashboard()
+	local st = get_status()
+	local uptime = st.uptime or 0
+	local ifn = st.wan or ""
+	local route = sh("ip route show default")
+	local gw, dev = route:match("via%s+(%S+)%s+dev%s+(%S+)")
+	if dev and dev ~= "" then ifn = dev end
+	local addr = sh("ip -4 addr show dev " .. ifn)
+	local ipv4 = addr:match("inet%s+(%d+%.%d+%.%d+%.%d+)") or ""
+	local gwms = 0
+	if gw and gw ~= "" then
+		local p = sh("ping -c 1 -W 1 " .. gw)
+		gwms = tonumber(p:match("time=(%d+%.%d+)")) or tonumber(p:match("time=(%d+)")) or 0
+	end
+	local pub4 = trim(sh("curl -s --max-time 2 http://ip.3322.net"))
+	if not pub4:match("^%d+%.%d+%.%d+%.%d+$") then
+		pub4 = trim(sh("curl -s --max-time 2 http://members.3322.org/dyndns/getip"))
+	end
+	if not pub4:match("^%d+%.%d+%.%d+%.%d+$") then pub4 = "" end
+	local dns = {}
+	for line in readfile("/tmp/resolv.conf.auto"):gmatch("[^\n]+") do
+		local v = line:match("^nameserver%s+(%S+)")
+		if v then dns[#dns + 1] = v end
+	end
+	local w6 = ubus_json("network.interface.wan6 status") or {}
+	local a6 = type(w6["ipv6-address"]) == "table" and w6["ipv6-address"][1] or {}
+	local p6 = type(w6["ipv6-prefix"]) == "table" and w6["ipv6-prefix"][1] or {}
+	local ipv6 = type(a6) == "table" and (a6["address"] or "") or ""
+	local pd = ""
+	if type(p6) == "table" and p6["address"] then
+		pd = p6["address"] .. "/" .. tostring(p6["mask"] or "")
+	end
+	local l6 = ubus_json("network.interface.lan status") or {}
+	local la6 = type(l6["ipv6-prefix-assignment"]) == "table" and l6["ipv6-prefix-assignment"][1] or {}
+	local lan6 = ""
+	if type(la6) == "table" and type(la6["local-address"]) == "table" then
+		lan6 = la6["local-address"]["address"] or ""
+	end
+
+	local tr = ubus_json("trafficd wan") or {}
+	local rx_rate = tonumber(tr["rx_rate"]) or 0
+	local tx_rate = tonumber(tr["tx_rate"]) or 0
+	local rx_bytes = tonumber(tr["rx_bytes"]) or 0
+	local tx_bytes = tonumber(tr["tx_bytes"]) or 0
+
+	local conn = tonumber(trim(sh("wc -l < /proc/net/nf_conntrack"))) or 0
+	local connmax = tonumber(trim(readfile("/proc/sys/net/netfilter/nf_conntrack_max"))) or 0
+	local connpct = connmax > 0 and math.floor(conn * 100 / connmax + 0.5) or 0
+
+	local cs = readfile("/proc/stat")
+	local first = cs:match("^cpu%s+([^\n]+)")
+	local cpu_pct, cores = 0, 0
+	if first then
+		local i, total, idle = 0, 0, 0
+		for n in first:gmatch("%d+") do
+			i = i + 1
+			total = total + tonumber(n)
+			if i == 4 or i == 5 then idle = idle + tonumber(n) end
+		end
+		if total > 0 then cpu_pct = math.floor((total - idle) * 100 / total + 0.5) end
+	end
+	for line in cs:gmatch("[^\n]+") do
+		if line:match("^cpu%d+%s") then cores = cores + 1 end
+	end
+	local load1 = tonumber((readfile("/proc/loadavg"):match("^(%d+%.%d+)"))) or 0
+
+	local mi = readfile("/proc/meminfo")
+	local mtotal = tonumber(mi:match("MemTotal:%s+(%d+)")) or 0
+	local mavail = tonumber(mi:match("MemAvailable:%s+(%d+)")) or tonumber(mi:match("MemFree:%s+(%d+)")) or 0
+	local mused = math.max(0, mtotal - mavail)
+	local mpct = mtotal > 0 and math.floor(mused * 100 / mtotal + 0.5) or 0
+
+	local hw = ubus_json([[trafficd hw '{"wlan":true}']]) or {}
+	local items, online, total = {}, 0, 0
+	for mac, v in pairs(hw) do
+		if type(v) == "table" then
+			total = total + 1
+			if tonumber(v["assoc"]) == 1 then
+				online = online + 1
+				local ipl = type(v["ip_list"]) == "table" and v["ip_list"][1] or {}
+				local ip = type(ipl) == "table" and (ipl["ip"] or "") or ""
+				local nm = v["hostname"]
+				if not nm or nm == "" or nm == "*" then nm = (ip ~= "" and ip) or mac end
+				local band = ""
+				local iff = v["ifname"] or ""
+				if iff == "wl0" then band = "5 GHz"
+				elseif iff == "wl1" then band = "2.4 GHz"
+				elseif iff:sub(1, 3) == "eth" then band = "有线" end
+				items[#items + 1] = {
+					name = nm,
+					ip = ip,
+					mac = mac,
+					ifname = iff,
+					band = band,
+					signal = tonumber(v["signal"]) or 0,
+					rx_rate = type(ipl) == "table" and (tonumber(ipl["rx_rate"]) or 0) or 0,
+					tx_rate = type(ipl) == "table" and (tonumber(ipl["tx_rate"]) or 0) or 0,
+					online_time = tonumber(v["online_timer"]) or 0,
+				}
+			end
+		end
+	end
+	table.sort(items, function(a, b)
+		return (a.rx_rate + a.tx_rate) > (b.rx_rate + b.tx_rate)
+	end)
+
+	local rel = readfile("/etc/openwrt_release")
+	return {
+		ok = true,
+		time = os.time(),
+		uptime = uptime,
+		hostname = trim(readfile("/proc/sys/kernel/hostname")),
+		kernel = trim(readfile("/proc/sys/kernel/osrelease")),
+		firmware = (rel:match("DISTRIB_DESCRIPTION='([^']+)'") or "OpenWrt 18.06-SNAPSHOT"),
+		wan = {
+			ifname = ifn, ipv4 = ipv4, public4 = pub4, gateway = gw or "",
+			gateway_ms = gwms, dns = dns, ipv6 = ipv6, pd = pd, lan6 = lan6,
+		},
+		traffic = { rx_rate = rx_rate, tx_rate = tx_rate, rx_bytes = rx_bytes, tx_bytes = tx_bytes },
+		connections = { count = conn, max = connmax, percent = connpct },
+		cpu = { percent = cpu_pct, cores = cores, load1 = load1 },
+		memory = { total_kb = mtotal, used_kb = mused, percent = mpct },
+		clients = { online = online, total = total, items = items },
+		fullcone = st,
+	}
+end
+
 local action = os.getenv("FCGI_ACTION") or "status"
 local method = os.getenv("REQUEST_METHOD") or "GET"
+
+if action == "dashboard" then
+	if method ~= "GET" and method ~= "HEAD" then
+		reply(405, "Method Not Allowed", { ok = false, error = "method not allowed" })
+	else
+		reply(200, "OK", get_dashboard())
+	end
+	return
+end
 
 if action == "status" then
 	if method ~= "GET" and method ~= "HEAD" then

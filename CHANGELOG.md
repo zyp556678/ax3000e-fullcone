@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.0 — 2026-12-25
+
+- 新增仿 GL.iNet 管理页的 AX3000E 仪表盘首页：实时流量曲线、上网信息、客户端列表、CPU/内存与全锥 NAT 状态。
+- 新增只读 `GET /ax3000e-fullcone/api/dashboard` 接口（ubus trafficd/system + procfs）。
+- 旧版全锥 NAT 精简页保留在 `/ax3000e-fullcone/fullcone.html`。
+
 ## 仓库整理 — 2026-12-25
 
 - 新增 `docs/README.md` 文档索引和 `docs/network-topology-20261225.md`、`docs/ipv6-gl-mt3000-20261225.md` 两份 2026-12-25 网络记录。

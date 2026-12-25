@@ -12,6 +12,7 @@ cp "$SRC/xt_FULLCONENAT.ko" "$DST/xt_FULLCONENAT.ko"
 cp "$SRC/xtables/libipt_FULLCONENAT.so" "$DST/xtables/libipt_FULLCONENAT.so"
 mkdir -p "$DST/web/public"
 cp "$SRC/web/index.html" "$DST/web/public/index.html"
+cp "$SRC/web/fullcone.html" "$DST/web/public/fullcone.html"
 cp "$SRC/web/api.lua" "$DST/web/api.lua"
 cp "$SRC/web/nginx.conf" "$DST/web/nginx.conf"
 if [ -s "$DST/web/.token" ]; then

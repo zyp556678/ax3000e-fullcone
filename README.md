@@ -4,7 +4,7 @@
 
 GitHub 仓库：https://github.com/zyp556678/ax3000e-fullcone
 
-当前版本：**v1.1.1** · [变更日志](CHANGELOG.md) · [文档索引](docs/README.md) · [验证记录](VERIFICATION.md) · [SSH 固化](SSH.md) · [来源](SOURCE.md)
+当前版本：**v1.2.0** · [变更日志](CHANGELOG.md) · [文档索引](docs/README.md) · [验证记录](VERIFICATION.md) · [SSH 固化](SSH.md) · [来源](SOURCE.md)
 
 ## 目录
 
@@ -26,7 +26,7 @@ GitHub 仓库：https://github.com/zyp556678/ax3000e-fullcone
 
 > 你是我的小米 AX3000E 路由器配置助手。请从 `git clone https://github.com/zyp556678/ax3000e-fullcone.git` 开始，把小米 AX3000E 原厂固件（OpenWrt 18.06-SNAPSHOT / Linux 4.4.60 / ARMv7）的 IPv4 UDP Full Cone NAT 配到可用状态（NAT1）。开始前先完整阅读仓库的 `README.md`、`VERIFICATION.md` 和 `SSH.md`。确认路由器是 AX3000E 原厂固件，并且已能用 `ssh root@192.168.31.1` 登录；如果没有 SSH 就先停下并告诉我，不要猜密码。用 `scp -r ax3000e-fullcone root@192.168.31.1:/tmp/ax3000e-fullcone-plugin` 上传，再到路由器执行 `sh /tmp/ax3000e-fullcone-plugin/install.sh`。完成后必须验证：`sh /data/ax3000e-fullcone/ax3000e-fullcone.sh status` 显示 nat POSTROUTING 和 nat PREROUTING 的**第 1 条**都是 `FULLCONENAT udp`；`http://192.168.31.1/ax3000e-fullcone/api/status` 返回 `"active":true`；运行 `tools/stun_filter_test.py` 得到 Full Cone 结果（`reply_change_port` 接近 `base`）。只对 IPv4 UDP 生效；不要改 DMZ、端口转发、DHCP 等无关设置，任何重启前先问我。遇到失败先读文档并如实报告，不要编造成功。
 
-![Web UI](docs/ax3000e-fullcone-ui-desktop.png)
+![AX3000E 仪表盘](docs/ax3000e-dashboard-desktop.png)
 
 ## 内容
 
@@ -65,13 +65,13 @@ ax3000e-fullcone/
 
 先确认路由器的 SSH 已开启。
 
-从 [Releases](https://github.com/zyp556678/ax3000e-fullcone/releases) 下载 `ax3000e-fullcone-plugin-v1.1.1.tar.gz`，然后：
+从 [Releases](https://github.com/zyp556678/ax3000e-fullcone/releases) 下载 `ax3000e-fullcone-plugin-v1.2.0.tar.gz`，然后：
 
 ```sh
-scp ax3000e-fullcone-plugin-v1.1.1.tar.gz root@192.168.31.1:/tmp/
+scp ax3000e-fullcone-plugin-v1.2.0.tar.gz root@192.168.31.1:/tmp/
 ssh root@192.168.31.1
 cd /tmp
-tar -xzf ax3000e-fullcone-plugin-v1.1.1.tar.gz
+tar -xzf ax3000e-fullcone-plugin-v1.2.0.tar.gz
 sh /tmp/ax3000e-fullcone-plugin/install.sh
 ```
 
@@ -99,9 +99,12 @@ ssh root@192.168.31.1 'sh /tmp/ax3000e-fullcone-plugin/install.sh'
 
 安装后浏览器打开：`http://192.168.31.1/ax3000e-fullcone/`
 
-页面显示全锥 NAT 的当前状态、WAN 接口、POSTROUTING / PREROUTING 规则和映射计数器，
-并提供一个「全锥 NAT（UDP）」开关：
+首页是仿 GL.iNet 管理页的 AX3000E 仪表盘：网络状态条、实时流量曲线（1/5/15 分钟）、
+上网信息（WAN IPv4、公网 IPv4、网关、DNS、IPv6 / IPv6 前缀）、在线客户端列表、
+CPU / 内存，以及页面下方的「全锥 NAT（UDP）」开关和计数器。旧版精简页面仍保留在
+`/ax3000e-fullcone/fullcone.html`。
 
+开关动作：
 - 开启：`uci firewall.ax3000e_fullcone.enabled=1`，立即执行 `ax3000e-fullcone.sh start`。
 - 关闭：`uci firewall.ax3000e_fullcone.enabled=0`，执行 `ax3000e-fullcone.sh stop`（恢复普通 NAT）。
 - 操作走 `/ax3000e-fullcone/api/*`（fcgi-cgi + Lua），POST 必须带页面从 status 读到的

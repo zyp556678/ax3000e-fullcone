@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AX3000E 全锥 NAT</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f4f5f7;
+  --panel: #ffffff;
+  --text: #1c1e21;
+  --muted: #737780;
+  --line: #e6e8eb;
+  --brand: #ff6900;
+  --brand-dark: #e85d00;
+  --good: #119a63;
+  --good-bg: #eaf8f1;
+  --bad: #a6a9ae;
+  --warn: #b96a00;
+  --warn-bg: #fff5df;
+  --shadow: 0 10px 30px rgba(24, 28, 34, .06);
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body {
+  margin: 0;
+  color: var(--text);
+  background: radial-gradient(1200px 480px at 50% -120px, #fff4e3 0, rgba(255,244,227,0) 70%), var(--bg);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+.topbar { position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.topbar-inner { max-width: 1080px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-icon { width: 38px; height: 38px; border-radius: 11px; background: linear-gradient(135deg, #ff8a24, var(--brand)); color: #fff; display: grid; place-items: center; box-shadow: 0 6px 14px rgba(255,105,0,.25); }
+.brand-icon svg { width: 24px; height: 24px; }
+.brand-title { display: block; font-weight: 700; font-size: 16px; letter-spacing: .1px; }
+.brand-sub { display: block; color: var(--muted); font-size: 12px; margin-top: 1px; }
+.nav { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #59606d; }
+.nav a, .nav button { border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; padding: 6px 10px; border-radius: 8px; }
+.nav a:hover, .nav button:hover { background: #f1f2f4; color: var(--text); }
+main { max-width: 1080px; margin: 0 auto; padding: 26px 24px 56px; }
+.crumb { color: #8e929a; font-size: 12px; margin: 0 0 12px 2px; }
+.crumb span { margin: 0 7px; color: #c2c5ca; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+.hero { position: relative; overflow: hidden; display: flex; align-items: stretch; justify-content: space-between; gap: 30px; padding: 34px 36px; background: linear-gradient(120deg, #fff 0%, #fffaf2 100%); }
+.hero::after { content: "NAT1"; position: absolute; right: 210px; top: -22px; font-size: 132px; font-weight: 800; letter-spacing: -10px; color: rgba(255,105,0,.045); pointer-events: none; }
+.eyebrow { color: var(--brand); font-size: 12px; font-weight: 700; letter-spacing: 1.4px; }
+h1 { margin: 8px 0 8px; font-size: 40px; line-height: 1.15; letter-spacing: -1px; }
+.hero-lead { margin: 0; color: #59606c; max-width: 560px; }
+.hero-status { margin-top: 24px; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--good); background: var(--good-bg); border-radius: 999px; padding: 7px 13px; }
+.hero-status .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px rgba(17,154,99,.14); }
+body[data-state="off"] .hero-status { color: #666b73; background: #eff0f2; }
+body[data-state="partial"] .hero-status { color: var(--warn); background: var(--warn-bg); }
+.switch-panel { position: relative; z-index: 1; flex: 0 0 260px; align-self: center; padding: 22px 24px; border: 1px solid #f0e3d0; border-radius: 16px; background: rgba(255,255,255,.82); text-align: center; }
+.switch-label { font-size: 15px; font-weight: 650; }
+.switch { position: relative; display: inline-block; width: 68px; height: 38px; margin: 14px 0 10px; }
+.switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.slider { position: absolute; inset: 0; cursor: pointer; border-radius: 999px; background: #cdd1d8; transition: background .2s; box-shadow: inset 0 1px 3px rgba(0,0,0,.12); }
+.slider::before { content: ""; position: absolute; width: 30px; height: 30px; left: 4px; top: 4px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.2); transition: transform .2s; }
+.switch input:checked + .slider { background: linear-gradient(135deg, #ff8a24, var(--brand)); }
+.switch input:checked + .slider::before { transform: translateX(30px); }
+.switch input:focus-visible + .slider { outline: 3px solid rgba(255,105,0,.35); outline-offset: 3px; }
+.switch input:disabled + .slider { opacity: .55; cursor: wait; }
+.switch-hint { font-size: 12px; color: var(--muted); min-height: 18px; }
+.notice { margin-top: 16px; padding: 12px 16px; border-radius: 12px; border: 1px solid #f5d0ce; background: #fff3f2; color: #a83a32; font-size: 13px; }
+.notice.info { border-color: #cde7ff; background: #f0f8ff; color: #24628a; }
+.notice.success { border-color: #bfe8d4; background: #effbf5; color: #0d7553; }
+.hidden { display: none !important; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 18px; }
+.stat { padding: 20px 22px; }
+.stat-label { color: var(--muted); font-size: 12px; }
+.stat-value { font-size: 30px; line-height: 1.2; font-weight: 700; letter-spacing: -.5px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.stat-sub { color: #9a9da3; font-size: 12px; margin-top: 3px; }
+.two-col { display: grid; grid-template-columns: 1.08fr .92fr; gap: 18px; margin-top: 18px; }
+.panel { padding: 24px 26px; }
+.card-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 9px; }
+h2 { font-size: 17px; margin: 0; }
+.small { color: #979aa0; font-size: 12px; }
+.rows { margin-top: 12px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 0; border-top: 1px solid #f0f1f3; font-size: 14px; }
+.row:first-child { border-top: 0; }
+.row .label { color: #4e5560; }
+.row .value { text-align: right; font-weight: 600; }
+.row .sub { color: #9a9da3; font-weight: 400; font-size: 12px; margin-left: 6px; }
+.good { color: var(--good); }
+.bad { color: #9a9ea5; }
+.warn { color: var(--warn); }
+.meta-line { display: flex; flex-wrap: wrap; gap: 8px 22px; color: #737780; font-size: 12px; margin-top: 16px; padding-top: 15px; border-top: 1px dashed var(--line); }
+.meta-line b { color: #32363d; font-weight: 600; }
+.guide p { color: #5c626d; margin: 10px 0; font-size: 14px; }
+.guide ul { margin: 12px 0 0; padding: 0; list-style: none; }
+.guide li { padding: 8px 0 8px 20px; color: #5c626d; position: relative; font-size: 13px; }
+.guide li::before { content: ""; position: absolute; left: 2px; top: 15px; width: 6px; height: 6px; border-radius: 50%; background: #ffad66; }
+.alert { background: #fff8e9; border: 1px solid #f2dfb6; border-radius: 10px; padding: 10px 12px; color: #8a5b10; font-size: 13px; margin-top: 16px; }
+footer { text-align: center; color: #a0a3a9; font-size: 12px; margin-top: 26px; }
+.toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: #23262b; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 13px; box-shadow: 0 10px 24px rgba(0,0,0,.2); z-index: 20; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.toast.show { opacity: 1; }
+@media (max-width: 800px) {
+  .hero { display: block; padding: 26px 22px; }
+  .switch-panel { margin-top: 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; text-align: left; gap: 10px; }
+  .switch-label { flex: 1 1 auto; }
+  .switch { margin: 0; }
+  .switch-hint { flex: 1 1 100%; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat { min-width: 0; padding: 18px 16px; }
+  .two-col { grid-template-columns: 1fr; }
+  h1 { font-size: 32px; }
+  .topbar-inner { padding: 12px 16px; }
+  .nav a { display: none; }
+  .nav { white-space: nowrap; }
+  main { padding: 20px 14px 40px; }
+}
+</style>
+</head>
+<body data-state="loading">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/ax3000e-fullcone/">
+      <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3.4 9.7a12.3 12.3 0 0 1 17.2 0"/><path d="M6.6 12.9a7.7 7.7 0 0 1 10.8 0"/><path d="M9.6 15.9a3.4 3.4 0 0 1 4.8 0"/><circle cx="12" cy="18.7" r="1" fill="currentColor" stroke="none"/></svg></span>
+      <span><span class="brand-title">小米路由器</span><span class="brand-sub">AX3000E · 全锥 NAT</span></span>
+    </a>
+    <nav class="nav">
+      <a href="/">路由器首页 ↗</a>
+      <button id="refreshBtn" type="button">刷新状态</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="crumb">路由器管理<span>/</span>网络设置<span>/</span>全锥 NAT</div>
+
+  <section class="hero card">
+    <div>
+      <div class="eyebrow">FULL CONE NAT · UDP</div>
+      <h1>全锥 NAT</h1>
+      <p class="hero-lead">为经过这台路由器的 UDP 流量开启 Full Cone NAT（NAT1），让外部主机可以通过映射地址主动访问。</p>
+      <div class="hero-status"><span class="dot"></span><span id="statusText">正在读取状态…</span></div>
+    </div>
+    <div class="switch-panel">
+      <div id="switchLabel" class="switch-label">全锥 NAT（UDP）</div>
+      <label class="switch"><input id="toggle" type="checkbox" aria-label="全锥 NAT（UDP）开关" disabled><span class="slider"></span></label>
+      <div id="switchHint" class="switch-hint">正在读取状态…</div>
+    </div>
+  </section>
+
+  <div id="notice" class="notice hidden" role="alert"></div>
+
+  <section class="stats" aria-label="映射统计">
+    <div class="card stat"><div class="stat-label">活跃映射</div><div class="stat-value" id="statMaps">—</div><div class="stat-sub" id="statMapsSub">等待读取</div></div>
+    <div class="card stat"><div class="stat-label">新建映射</div><div class="stat-value" id="statCreated">—</div><div class="stat-sub">累计 outbound created</div></div>
+    <div class="card stat"><div class="stat-label">复用次数</div><div class="stat-value" id="statReused">—</div><div class="stat-sub">outbound reused</div></div>
+    <div class="card stat"><div class="stat-label">入站命中</div><div class="stat-value" id="statInbound">—</div><div class="stat-sub">inbound matched</div></div>
+  </section>
+
+  <div class="two-col">
+    <section class="card panel">
+      <div class="card-head"><h2>运行状态</h2><span class="small" id="updated">—</span></div>
+      <div class="rows">
+        <div class="row"><span class="label">内核模块 xt_FULLCONENAT</span><span class="value" id="rowModule">—</span></div>
+        <div class="row"><span class="label">POSTROUTING · 出站规则</span><span class="value" id="rowPost">—</span></div>
+        <div class="row"><span class="label">PREROUTING · 入站规则</span><span class="value" id="rowPre">—</span></div>
+        <div class="row"><span class="label">WAN 接口</span><span class="value" id="rowWan">—</span></div>
+        <div class="row"><span class="label">配置开关（UCI）</span><span class="value" id="rowUci">—</span></div>
+      </div>
+      <div class="meta-line"><span>插件版本 <b id="rowVersion">—</b></span><span>系统运行时间 <b id="rowUptime">—</b></span></div>
+      <div class="alert">只加速 <b>UDP</b>。TCP 流量仍走普通 NAT，如需 TCP 入站请使用端口转发或 DMZ。</div>
+    </section>
+
+    <section class="card panel guide">
+      <h2>说明</h2>
+      <p>全锥 NAT（Full Cone NAT）会让同一内网地址和端口发出的 UDP 请求在公网使用同一个映射；任何外部地址都可以通过该映射主动访问，因此也常被称为 <b>NAT1</b>。</p>
+      <ul>
+        <li>开关在这里直接控制 FULLCONENAT 的两条规则，立即生效，不重启路由器。</li>
+        <li>规则会在防火墙重载后自动恢复；关闭后配置也会持久保存。</li>
+        <li>不修改路由器上原有的端口转发、DMZ、DHCP 等设置。</li>
+        <li>测速或游戏主机测试请使用 UDP；不同程序的测量方式可能不一致。</li>
+      </ul>
+    </section>
+  </div>
+
+  <footer>AX3000E Full Cone NAT · 本页面只在本机局域网内提供</footer>
+</main>
+<div id="toast" class="toast" role="status"></div>
+
+<script>
+(function () {
+  'use strict';
+  var API = '/ax3000e-fullcone/api/';
+  var token = '';
+  var state = null;
+  var busy = false;
+  var toastTimer = null;
+
+  function el(id) { return document.getElementById(id); }
+  function num(n) { return typeof n === 'number' ? n.toLocaleString('zh-CN') : '—'; }
+  function fmtUptime(s) {
+    s = Number(s) || 0;
+    var d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+    if (d > 0) return d + ' 天 ' + h + ' 小时';
+    if (h > 0) return h + ' 小时 ' + m + ' 分';
+    return Math.max(1, Math.floor(s / 60)) + ' 分钟';
+  }
+  function setClass(node, cls) { node.className = cls; }
+  function setValue(id, text, cls) { var n = el(id); n.textContent = text; if (cls) setClass(n, cls); }
+  function toast(text) {
+    var t = el('toast'); t.textContent = text; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+  function notice(text, type) {
+    var n = el('notice');
+    if (!text) { n.className = 'notice hidden'; n.textContent = ''; return; }
+    n.className = 'notice' + (type ? ' ' + type : ''); n.textContent = text;
+  }
+  function ruleValue(r, chain) {
+    if (!r || !r.present) return '未找到';
+    var base = r.first ? '第 1 条 ✓' : '存在（不在第 1 条）';
+    return base + (r.packets ? ' · ' + num(r.packets) + ' 包' : '');
+  }
+
+  function render() {
+    if (!state) return;
+    var active = !!state.active;
+    var partial = !active && !!state.module_loaded;
+    document.body.setAttribute('data-state', active ? 'on' : (partial ? 'partial' : 'off'));
+
+    if (active) {
+      el('statusText').textContent = '运行中 · UDP Full Cone NAT（NAT1）正在生效';
+      el('switchLabel').textContent = '全锥 NAT（UDP）已开启';
+      el('switchHint').textContent = '点击可关闭';
+    } else if (partial) {
+      el('statusText').textContent = '未完整生效 · 模块已加载但规则不完整，请重新开启';
+      el('switchLabel').textContent = '全锥 NAT（UDP）未完整生效';
+      el('switchHint').textContent = '点击开关重新应用';
+    } else {
+      el('statusText').textContent = '未开启 · UDP 使用普通 NAT';
+      el('switchLabel').textContent = '全锥 NAT（UDP）已关闭';
+      el('switchHint').textContent = '点击可开启';
+    }
+    el('toggle').checked = active;
+    el('toggle').disabled = busy;
+    el('toggle').setAttribute('aria-checked', active ? 'true' : 'false');
+
+    var c = state.counters || {};
+    el('statMaps').textContent = num(c.active_mappings);
+    el('statMapsSub').textContent = '上限 ' + num(c.max_mappings) + ' · 活跃流 ' + num(c.active_flows);
+    el('statCreated').textContent = num(c.outbound_created);
+    el('statReused').textContent = num(c.outbound_reused);
+    el('statInbound').textContent = num(c.inbound_matched);
+
+    setValue('rowModule', state.module_loaded ? '已加载' : '未加载', state.module_loaded ? 'value good' : 'value bad');
+    setValue('rowPost', ruleValue(state.post, 'post'), state.post && state.post.first ? 'value good' : 'value warn');
+    setValue('rowPre', ruleValue(state.pre, 'pre'), state.pre && state.pre.first ? 'value good' : 'value warn');
+    el('rowWan').textContent = state.wan || '—';
+    setValue('rowUci', state.uci_enabled ? '已启用' : '未启用', state.uci_enabled ? 'value good' : 'value bad');
+    el('rowVersion').textContent = state.version || '—';
+    el('rowUptime').textContent = fmtUptime(state.uptime);
+    el('updated').textContent = '更新于 ' + new Date().toLocaleTimeString('zh-CN', {hour12: false});
+  }
+
+  function request(path, opts) {
+    var r = { cache: 'no-store' };
+    if (opts) for (var k in opts) r[k] = opts[k];
+    return fetch(API + path, r).then(function (resp) {
+      return resp.json().catch(function () { return {ok:false, error:'服务器返回异常（HTTP ' + resp.status + '）'}; }).then(function (data) {
+        if (!resp.ok || data.ok === false) throw new Error(data.error || data.message || ('HTTP ' + resp.status));
+        return data;
+      });
+    });
+  }
+
+  function refreshStatus(silent) {
+    return request('status', null).then(function (data) {
+      state = data; if (data.csrf) token = data.csrf;
+      render();
+      if (!silent) notice('');
+    }).catch(function (e) {
+      notice('无法读取状态：' + e.message + '。请确认路由器页面可访问。', 'error');
+      if (!state) el('statusText').textContent = '读取失败';
+    });
+  }
+
+  function act(action) {
+    if (busy) return;
+    busy = true; el('toggle').disabled = true; el('switchHint').textContent = '正在处理…';
+    request(action, { method: 'POST', headers: { 'X-Fullcone-Token': token, 'Content-Type': 'text/plain' } })
+      .then(function (data) {
+        if (data.state) { state = data.state; render(); }
+        notice(data.message || '操作成功', 'success'); toast(data.message || '操作成功');
+        return refreshStatus(true);
+      })
+      .catch(function (e) { notice('操作失败：' + e.message, 'error'); toast('操作失败：' + e.message); })
+      .then(function () { busy = false; render(); });
+  }
+
+  el('toggle').addEventListener('change', function () {
+    var turningOn = el('toggle').checked;
+    var msg = turningOn ? '开启全锥 NAT（UDP）？\n将立即应用 FULLCONENAT 规则，不会重启路由器。' : '关闭全锥 NAT（UDP）？\n将移除 FULLCONENAT 规则，恢复普通 NAT。';
+    if (!window.confirm(msg)) { el('toggle').checked = !turningOn; return; }
+    act(turningOn ? 'enable' : 'disable');
+  });
+  el('refreshBtn').addEventListener('click', function () { refreshStatus(false); });
+  setInterval(function () { if (!document.hidden && !busy) refreshStatus(true); }, 5000);
+  refreshStatus(false);
+})();
+</script>
+</body>
+</html>

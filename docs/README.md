@@ -16,5 +16,7 @@
 
 ## 截图
 
-- `ax3000e-fullcone-ui-desktop.png` — Web 界面桌面截图
-- `ax3000e-fullcone-ui-mobile.png` — Web 界面手机截图
+- `ax3000e-dashboard-desktop.png` — 仪表盘首页桌面截图
+- `ax3000e-dashboard-mobile.png` — 仪表盘首页手机截图
+- `ax3000e-fullcone-ui-desktop.png` — 旧版全锥 NAT 页面桌面截图
+- `ax3000e-fullcone-ui-mobile.png` — 旧版全锥 NAT 页面手机截图

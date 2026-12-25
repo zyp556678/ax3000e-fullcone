@@ -78,3 +78,11 @@
 - 重装后：`/data/ax3000e-fullcone/VERSION`=1.1.1，`/data/ax3000e-fullcone/SSH.md`=1745 字节；
   `/ax3000e-fullcone/api/status` 返回 200：active true、module_loaded true、pre.first true、post.first true、version 1.1.1。
 - `ps w` 仍可见 dropbear 和 nginx。**本轮未 reboot**（按用户要求先问）；auto_ssh 的 reboot 恢复此前已实测。
+
+
+## 仪表盘前端验证（2026-12-25 18:30–18:33，插件 v1.2.0）
+
+- 新首页 `http://192.168.31.1/ax3000e-fullcone/` → 200；旧精简页 `/ax3000e-fullcone/fullcone.html` → 200（18369 字节）。
+- 新只读接口 `GET /ax3000e-fullcone/api/dashboard` → 200 JSON：wan.ipv4 100.84.44.104、wan.public4 111.40.132.3、wan.ipv6 / wan.pd、traffic.rx_rate/tx_rate、connections.count/max/percent、cpu、memory、clients.online 13 / total 16 / items 13、fullcone.active true。
+- `node --check` 等价的 `new Function(script)` 语法检查通过；1440px 桌面截图和 CDP 390px 设备模拟（innerWidth=390, scrollWidth=390，无横向溢出）通过。
+- 截图：`docs/ax3000e-dashboard-desktop.png`、`docs/ax3000e-dashboard-mobile.png`。
