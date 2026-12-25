@@ -4,6 +4,22 @@
 
 GitHub 仓库：https://github.com/zyp556678/ax3000e-fullcone
 
+当前版本：**v1.1.1** · [变更日志](CHANGELOG.md) · [文档索引](docs/README.md) · [验证记录](VERIFICATION.md) · [SSH 固化](SSH.md) · [来源](SOURCE.md)
+
+## 目录
+
+- [给 AI 的提示词：从 clone 到 NAT1](#给-ai-的提示词从-clone-到-nat1)
+- [内容](#内容)
+- [仓库结构](#仓库结构)
+- [安装](#安装)
+- [前端界面](#前端界面)
+- [查看](#查看)
+- [卸载](#卸载)
+- [原理（为什么不能只开个开关）](#原理为什么不能只开个开关)
+- [验证（本次实测，2026-12-25）](#验证本次实测2026-12-25)
+- [注意](#注意)
+- [许可](#许可)
+
 ## 给 AI 的提示词：从 clone 到 NAT1
 
 下面整段可直接发给你的 AI 助手：
@@ -21,8 +37,29 @@ GitHub 仓库：https://github.com/zyp556678/ax3000e-fullcone
 - `install.sh` / `uninstall.sh` — 安装、卸载。
 - `third_party/lemoeo-AX6S/auto_ssh.sh` — 之前手动配置的 SSH 固化脚本（来自 lemoeo/AX6S），`install.sh` 会一并安装到 `/data/auto_ssh/auto_ssh.sh` 并设置 `firewall.auto_ssh` include（reload=1）；详见 [SSH.md](SSH.md)。
 - `third_party/netfilter-full-cone-nat/` — 上游 GPL-2.0 源码，来源和许可见下文。
-- `docs/` — Web 界面截图（桌面 / 手机）。
+- `docs/` — 文档索引、网络拓扑与 IPv6 记录、Web 界面截图（见 [docs/README.md](docs/README.md)）。
 - `tools/stun_filter_test.py` — 复现验证记录中的 STUN 过滤测试（Python 3 标准库；服务器列表见 `tools/stun_servers.txt`）。
+
+## 仓库结构
+
+```text
+ax3000e-fullcone/
+├── README.md                 总览、安装、使用、原理、验证摘要
+├── CHANGELOG.md              版本变更记录
+├── VERIFICATION.md           2026-12-25 实机验证完整记录
+├── SSH.md                    SSH 固化（auto_ssh）说明
+├── SOURCE.md                 二进制来源与 SHA-256
+├── ax3000e-fullcone.sh       fw3 include 主脚本
+├── install.sh / uninstall.sh 安装 / 卸载
+├── xt_FULLCONENAT.ko         内核模块
+├── xtables/                  iptables 用户态扩展
+├── web/                      本地 Web 界面（HTML + Lua + nginx）
+├── docs/                     文档索引、截图、网络拓扑与 IPv6 记录
+├── tools/                    STUN 过滤测试工具
+└── third_party/              上游 GPL-2.0 源码与 auto_ssh
+```
+
+文档入口见 [docs/README.md](docs/README.md)。
 
 ## 安装
 

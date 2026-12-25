@@ -1,5 +1,11 @@
 # Changelog
 
+## 仓库整理 — 2026-12-25
+
+- 新增 `docs/README.md` 文档索引和 `docs/network-topology-20261225.md`、`docs/ipv6-gl-mt3000-20261225.md` 两份 2026-12-25 网络记录。
+- README 顶部增加目录与文档导航，并补充仓库结构。
+- 新增 `.gitattributes`，统一文本换行。
+
 ## v1.1.1 — 2026-12-25
 
 - 集成 SSH 固化：`install.sh` 同时安装 `third_party/lemoeo-AX6S/auto_ssh.sh` 到

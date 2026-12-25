@@ -1,0 +1,6 @@
+# Text files use LF; binary artifacts are kept byte-exact.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ko binary
+*.so binary
