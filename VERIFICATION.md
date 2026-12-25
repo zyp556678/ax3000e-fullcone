@@ -86,3 +86,10 @@
 - 新只读接口 `GET /ax3000e-fullcone/api/dashboard` → 200 JSON：wan.ipv4 100.84.44.104、wan.public4 111.40.132.3、wan.ipv6 / wan.pd、traffic.rx_rate/tx_rate、connections.count/max/percent、cpu、memory、clients.online 13 / total 16 / items 13、fullcone.active true。
 - `node --check` 等价的 `new Function(script)` 语法检查通过；1440px 桌面截图和 CDP 390px 设备模拟（innerWidth=390, scrollWidth=390，无横向溢出）通过。
 - 截图：`docs/ax3000e-dashboard-desktop.png`、`docs/ax3000e-dashboard-mobile.png`。
+
+## 上网信息文案与 CPU 修正（2026-12-25 18:55–19:05，插件 v1.2.1）
+
+- 原首页把 WAN `100.84.44.104` 标为「公网 IPv4」。修正为 WAN 行「CGNAT 内网地址，不是公网 IP」、出口行「运营商出口 IPv4 / NAT 出口，通常多人共享」；「IPv6 前缀」改为「IPv6 下发前缀」。
+- CPU 原来读取 `/proc/stat` 开机累计值，显示 11% 与 `load 4.9` 不符。改为相隔 1 秒的两次 `/proc/stat` 差分；连续请求 API 实测 3–10%（load 约 3.5）及 61–68%（load 约 4.9）两类采样，随实时负载变化；API 响应约 1.6–1.7 秒。
+- 1440px 桌面和 390px 设备模拟检查：`iOut4Label=运营商出口 IPv4`，两条说明显示正常，`IPv6 下发前缀` 正确，`scrollWidth=innerWidth` 无横向溢出；截图已重拍为 `docs/ax3000e-dashboard-desktop.png`、`docs/ax3000e-dashboard-mobile.png`。
+- 同步更正 `docs/network-topology-20261225.md` / `.svg` 与 README 的 IPv4 措辞，并把拓扑图中的插件版本更新为 v1.2.1。

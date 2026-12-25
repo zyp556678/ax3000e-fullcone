@@ -4,7 +4,7 @@
 
 GitHub 仓库：https://github.com/zyp556678/ax3000e-fullcone
 
-当前版本：**v1.2.0** · [变更日志](CHANGELOG.md) · [文档索引](docs/README.md) · [验证记录](VERIFICATION.md) · [SSH 固化](SSH.md) · [来源](SOURCE.md)
+当前版本：**v1.2.1** · [变更日志](CHANGELOG.md) · [文档索引](docs/README.md) · [验证记录](VERIFICATION.md) · [SSH 固化](SSH.md) · [来源](SOURCE.md)
 
 ## 目录
 
@@ -65,13 +65,13 @@ ax3000e-fullcone/
 
 先确认路由器的 SSH 已开启。
 
-从 [Releases](https://github.com/zyp556678/ax3000e-fullcone/releases) 下载 `ax3000e-fullcone-plugin-v1.2.0.tar.gz`，然后：
+从 [Releases](https://github.com/zyp556678/ax3000e-fullcone/releases) 下载 `ax3000e-fullcone-plugin-v1.2.1.tar.gz`，然后：
 
 ```sh
-scp ax3000e-fullcone-plugin-v1.2.0.tar.gz root@192.168.31.1:/tmp/
+scp ax3000e-fullcone-plugin-v1.2.1.tar.gz root@192.168.31.1:/tmp/
 ssh root@192.168.31.1
 cd /tmp
-tar -xzf ax3000e-fullcone-plugin-v1.2.0.tar.gz
+tar -xzf ax3000e-fullcone-plugin-v1.2.1.tar.gz
 sh /tmp/ax3000e-fullcone-plugin/install.sh
 ```
 
@@ -100,7 +100,7 @@ ssh root@192.168.31.1 'sh /tmp/ax3000e-fullcone-plugin/install.sh'
 安装后浏览器打开：`http://192.168.31.1/ax3000e-fullcone/`
 
 首页是仿 GL.iNet 管理页的 AX3000E 仪表盘：网络状态条、实时流量曲线（1/5/15 分钟）、
-上网信息（WAN IPv4、公网 IPv4、网关、DNS、IPv6 / IPv6 前缀）、在线客户端列表、
+上网信息（WAN IPv4、出口 IPv4、网关、DNS、IPv6 / IPv6 下发前缀）、在线客户端列表、
 CPU / 内存，以及页面下方的「全锥 NAT（UDP）」开关和计数器。旧版精简页面仍保留在
 `/ax3000e-fullcone/fullcone.html`。
 

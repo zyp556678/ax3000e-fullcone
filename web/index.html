@@ -262,13 +262,13 @@ footer { text-align: center; color: #a3aab3; font-size: 11px; margin-top: 22px; 
         <section class="card panel" id="internet">
           <div class="panel-head"><h2>上网信息</h2><span class="chip">已连接</span></div>
           <div class="info-list">
-            <div class="info-row"><span class="info-label">WAN IPv4</span><span class="info-val" id="iWan4">—</span></div>
-            <div class="info-row"><span class="info-label">公网 IPv4</span><span class="info-val" id="iPublic4">—</span></div>
+            <div class="info-row"><span class="info-label">WAN IPv4</span><span class="info-val"><span id="iWan4">—</span><small id="iWan4Note"></small></span></div>
+            <div class="info-row"><span class="info-label" id="iOut4Label">出口 IPv4</span><span class="info-val"><span id="iPublic4">—</span><small id="iPublic4Note"></small></span></div>
             <div class="info-row"><span class="info-label">默认网关</span><span class="info-val" id="iGateway">—</span></div>
             <div class="info-row"><span class="info-label">网关延迟</span><span class="info-val" id="iGwms">—</span></div>
             <div class="info-row"><span class="info-label">DNS 服务器</span><span class="info-val" id="iDns">—</span></div>
             <div class="info-row"><span class="info-label">IPv6</span><span class="info-val" id="iIpv6">—</span></div>
-            <div class="info-row"><span class="info-label">IPv6 前缀</span><span class="info-val" id="iPd">—</span></div>
+            <div class="info-row"><span class="info-label">IPv6 下发前缀</span><span class="info-val" id="iPd">—</span></div>
           </div>
         </section>
 
@@ -305,7 +305,7 @@ footer { text-align: center; color: #a3aab3; font-size: 11px; margin-top: 22px; 
       <div class="notice hidden" id="fcNotice" role="alert"></div>
     </section>
 
-    <footer>AX3000E 本地仪表盘 · 数据只在本机局域网内读取，不经过外网 · 页面每 3 秒自动刷新</footer>
+    <footer>AX3000E 本地仪表盘 · 数据由路由器采集；出口 IPv4 由 3322.net 查询 · 页面每 3 秒自动刷新</footer>
   </main>
 </div>
 <div id="toast" class="hidden"></div>
@@ -334,6 +334,16 @@ footer { text-align: center; color: #a3aab3; font-size: 11px; margin-top: 22px; 
   }
   function fmtBytes(kb) { return (Number(kb || 0) / 1024).toFixed(1) + ' MB'; }
   function setBadge() { /* placeholder for clarity; badge is set in render */ }
+  function ipv4Scope(ip) {
+    var m = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(ip || '');
+    if (!m) return '';
+    var a = Number(m[1]), b = Number(m[2]);
+    if (a === 100 && b >= 64 && b <= 127) return 'cgnat';
+    if (a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) ||
+        a === 127 || (a === 169 && b === 254)) return 'private';
+    return 'public';
+  }
+  function note(id, s) { var n = $(id); n.textContent = s; n.style.display = s ? 'block' : 'none'; }
 
   function render(d) {
     var fc = d.fullcone || {};
@@ -354,8 +364,27 @@ footer { text-align: center; color: #a3aab3; font-size: 11px; margin-top: 22px; 
     else if (fc.module_loaded) { badge.textContent = '部分生效'; badge.className = 'nat-badge warn'; }
     else { badge.textContent = '普通 NAT'; badge.className = 'nat-badge off'; }
 
-    txt('iWan4', (d.wan && d.wan.ipv4) || '—');
-    txt('iPublic4', (d.wan && d.wan.public4) || '—');
+    var w4 = d.wan || {};
+    txt('iWan4', w4.ipv4 || '—');
+    txt('iPublic4', w4.public4 || '—');
+    var scope = ipv4Scope(w4.ipv4);
+    if (scope === 'cgnat') {
+      txt('iOut4Label', '运营商出口 IPv4');
+      note('iWan4Note', 'CGNAT 内网地址，不是公网 IP');
+      note('iPublic4Note', 'NAT 出口，通常多人共享');
+    } else if (scope === 'private') {
+      txt('iOut4Label', '运营商出口 IPv4');
+      note('iWan4Note', '内网地址，不是公网 IP');
+      note('iPublic4Note', 'NAT 出口，通常多人共享');
+    } else if (scope === 'public') {
+      txt('iOut4Label', '公网 IPv4');
+      note('iWan4Note', 'WAN 口公网地址');
+      note('iPublic4Note', '外部检测到的出口地址');
+    } else {
+      txt('iOut4Label', '出口 IPv4');
+      note('iWan4Note', '');
+      note('iPublic4Note', '');
+    }
     txt('iGateway', (d.wan && d.wan.gateway) || '—');
     txt('iGwms', d.wan && d.wan.gateway_ms ? (Math.round(d.wan.gateway_ms * 10) / 10) + ' ms' : '—');
     txt('iDns', (d.wan && d.wan.dns && d.wan.dns.length) ? d.wan.dns.join(' · ') : '—');

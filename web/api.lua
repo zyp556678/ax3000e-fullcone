@@ -148,8 +148,8 @@ local function ubus_json(cmd)
 	return nil
 end
 
--- Read-only data for the dashboard page. All values come from the local
--- system (ubus, procfs, DHCP leases); no data leaves the router.
+-- Read-only data for the dashboard page. Most values come from the local
+-- system (ubus, procfs); the public egress IPv4 is queried from 3322.net.
 local function get_dashboard()
 	local st = get_status()
 	local uptime = st.uptime or 0
@@ -199,17 +199,25 @@ local function get_dashboard()
 	local connmax = tonumber(trim(readfile("/proc/sys/net/netfilter/nf_conntrack_max"))) or 0
 	local connpct = connmax > 0 and math.floor(conn * 100 / connmax + 0.5) or 0
 
-	local cs = readfile("/proc/stat")
-	local first = cs:match("^cpu%s+([^\n]+)")
-	local cpu_pct, cores = 0, 0
-	if first then
-		local i, total, idle = 0, 0, 0
-		for n in first:gmatch("%d+") do
-			i = i + 1
-			total = total + tonumber(n)
-			if i == 4 or i == 5 then idle = idle + tonumber(n) end
+	local function cpu_totals(s)
+		local line = s:match("^cpu%s+([^\n]+)")
+		if not line then return 0, 0 end
+		local j, total, idle = 0, 0, 0
+		for n in line:gmatch("%d+") do
+			j = j + 1
+			if j <= 8 then total = total + (tonumber(n) or 0) end
+			if j == 4 or j == 5 then idle = idle + (tonumber(n) or 0) end
 		end
-		if total > 0 then cpu_pct = math.floor((total - idle) * 100 / total + 0.5) end
+		return total, idle
+	end
+	local cs = readfile("/proc/stat")
+	local t1, i1 = cpu_totals(cs)
+	local cpu_pct, cores = 0, 0
+	sh("sleep 1")
+	cs = readfile("/proc/stat")
+	local t2, i2 = cpu_totals(cs)
+	if t2 > t1 and i2 >= i1 then
+		cpu_pct = math.floor(((t2 - t1) - (i2 - i1)) * 100 / (t2 - t1) + 0.5)
 	end
 	for line in cs:gmatch("[^\n]+") do
 		if line:match("^cpu%d+%s") then cores = cores + 1 end
