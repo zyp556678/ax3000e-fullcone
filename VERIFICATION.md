@@ -93,3 +93,10 @@
 - CPU 原来读取 `/proc/stat` 开机累计值，显示 11% 与 `load 4.9` 不符。改为相隔 1 秒的两次 `/proc/stat` 差分；连续请求 API 实测 3–10%（load 约 3.5）及 61–68%（load 约 4.9）两类采样，随实时负载变化；API 响应约 1.6–1.7 秒。
 - 1440px 桌面和 390px 设备模拟检查：`iOut4Label=运营商出口 IPv4`，两条说明显示正常，`IPv6 下发前缀` 正确，`scrollWidth=innerWidth` 无横向溢出；截图已重拍为 `docs/ax3000e-dashboard-desktop.png`、`docs/ax3000e-dashboard-mobile.png`。
 - 同步更正 `docs/network-topology-20261225.md` / `.svg` 与 README 的 IPv4 措辞，并把拓扑图中的插件版本更新为 v1.2.1。
+
+## 实时流量图修正（2026-12-25 19:20–19:35，插件 v1.2.2）
+
+- 用户反馈「实时流量部分显示的不正确」。修前（v1.2.1）截图中顶部下载/上传速率为 7.82 / 4.44 Mbps，而实时流量图纵轴最高刻度只有 1.12 Mbps。根因：`trafficd` 的 `rx_rate` / `tx_rate` 单位是 bytes/s，`fmtSpeed()` 已乘 8 换算为比特速率，而 `drawChart()` 画刻度前又手工除以 8，刻度只有实际值的 1/8；折线高度本身使用的是正确 bytes/s 值。
+- 改为直接 `fmtSpeed(max * i / 3)`。另将折线横坐标改为按样本真实时间 `(s.t - start) / (now - start)` 定位、横轴起点显示当前时间窗口起点，刚打开页面时几秒的样本不会被拉伸铺满整个 1 / 5 / 15 分钟图。纵轴左侧留白按 `measureText()` 动态计算，避免高位数 Mbps 标签被裁切。
+- v1.2.2 安装后，Chrome CDP 等满 66 秒（1 分钟窗口）实测：卡片 `mDl=2.93 Mbps`、`mUl=1.48 Mbps`；纵轴刻度 `0 Kbps`、`3.08 Mbps`、`6.16 Mbps`、`9.24 Mbps`；横轴时间标签 `19:33` 与「现在」，`version=1.2.2`、`clippedLabels=[]`、`scrollWidth=innerWidth=1440`。390px 设备模拟下 `innerWidth=scrollWidth=390`，无横向溢出。
+- 已重拍 `docs/ax3000e-dashboard-desktop.png`、`docs/ax3000e-dashboard-mobile.png`，并同步更新 README、CHANGELOG、拓扑图中的插件版本 v1.2.2。

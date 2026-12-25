@@ -4,7 +4,7 @@
 
 GitHub 仓库：https://github.com/zyp556678/ax3000e-fullcone
 
-当前版本：**v1.2.1** · [变更日志](CHANGELOG.md) · [文档索引](docs/README.md) · [验证记录](VERIFICATION.md) · [SSH 固化](SSH.md) · [来源](SOURCE.md)
+当前版本：**v1.2.2** · [变更日志](CHANGELOG.md) · [文档索引](docs/README.md) · [验证记录](VERIFICATION.md) · [SSH 固化](SSH.md) · [来源](SOURCE.md)
 
 ## 目录
 
@@ -65,13 +65,13 @@ ax3000e-fullcone/
 
 先确认路由器的 SSH 已开启。
 
-从 [Releases](https://github.com/zyp556678/ax3000e-fullcone/releases) 下载 `ax3000e-fullcone-plugin-v1.2.1.tar.gz`，然后：
+从 [Releases](https://github.com/zyp556678/ax3000e-fullcone/releases) 下载 `ax3000e-fullcone-plugin-v1.2.2.tar.gz`，然后：
 
 ```sh
-scp ax3000e-fullcone-plugin-v1.2.1.tar.gz root@192.168.31.1:/tmp/
+scp ax3000e-fullcone-plugin-v1.2.2.tar.gz root@192.168.31.1:/tmp/
 ssh root@192.168.31.1
 cd /tmp
-tar -xzf ax3000e-fullcone-plugin-v1.2.1.tar.gz
+tar -xzf ax3000e-fullcone-plugin-v1.2.2.tar.gz
 sh /tmp/ax3000e-fullcone-plugin/install.sh
 ```
 

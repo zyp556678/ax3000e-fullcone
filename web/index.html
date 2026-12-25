@@ -246,7 +246,7 @@ footer { text-align: center; color: #a3aab3; font-size: 11px; margin-top: 22px; 
             </div>
           </div>
           <div class="chartbox"><canvas id="chart" role="img" aria-label="实时流量折线图"></canvas></div>
-          <div class="chart-foot"><span id="chartRangeLabel">最近 1 分钟</span><span>单位：每秒字节数换算为比特速率</span></div>
+          <div class="chart-foot"><span id="chartRangeLabel">最近 1 分钟</span><span>单位：比特/秒（自动换算 Kbps / Mbps）</span></div>
         </section>
 
         <section class="card panel" id="clients">
@@ -495,28 +495,34 @@ footer { text-align: center; color: #a3aab3; font-size: 11px; margin-top: 22px; 
     var W = box.clientWidth || 700, H = box.clientHeight || 226, dpr = window.devicePixelRatio || 1;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     var x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
-    var p = { l: 51, r: 12, t: 12, b: 22 }, w = W - p.l - p.r, h = H - p.t - p.b;
-    var now = Date.now(), pts = samples.filter(function (s) { return s.t >= now - rangeSec * 1000; });
+    var now = Date.now(), start = now - rangeSec * 1000;
+    var pts = samples.filter(function (s) { return s.t >= start; });
     var vals = pts.reduce(function (a, s) { a.push(s.rx, s.tx); return a; }, [0]);
     var max = Math.max.apply(null, vals) * 1.15 || 1;
     x.font = '10px sans-serif'; x.fillStyle = '#9ba3ad'; x.textAlign = 'right';
+    var ticks = [], labelW = 0;
+    for (var j = 0; j <= 3; j++) {
+      ticks[j] = fmtSpeed(max * j / 3);
+      labelW = Math.max(labelW, x.measureText(ticks[j]).width);
+    }
+    var p = { l: Math.max(51, Math.ceil(labelW) + 14), r: 12, t: 12, b: 22 }, w = W - p.l - p.r, h = H - p.t - p.b;
     for (var i = 0; i <= 3; i++) {
       var y = p.t + h - (h * i / 3);
       x.strokeStyle = '#edf0f3'; x.lineWidth = 1; x.beginPath(); x.moveTo(p.l, y); x.lineTo(W - p.r, y); x.stroke();
-      x.fillText(fmtSpeed((max * i / 3) / 8), p.l - 6, y + 3);
+      x.fillText(ticks[i], p.l - 6, y + 3);
     }
     if (pts.length < 2) { x.textAlign = 'center'; x.fillStyle = '#a2abb5'; x.fillText('正在采样…', p.l + w / 2, p.t + h / 2); return; }
     function path(key, color) {
       x.strokeStyle = color; x.lineWidth = 2; x.lineJoin = 'round'; x.beginPath();
       pts.forEach(function (s, i) {
-        var xx = p.l + w * i / Math.max(1, pts.length - 1);
+        var xx = p.l + w * Math.max(0, Math.min(1, (s.t - start) / (now - start)));
         var yy = p.t + h - h * Math.min(1, s[key] / max);
         if (i) x.lineTo(xx, yy); else x.moveTo(xx, yy);
       });
       x.stroke();
     }
     path('tx', '#00a39a'); path('rx', '#ff6900');
-    x.fillStyle = '#9ba3ad'; x.textAlign = 'left'; x.fillText(new Date(pts[0].t).toLocaleTimeString('zh-CN', { hour12: false }).slice(0, 5), p.l, H - 4);
+    x.fillStyle = '#9ba3ad'; x.textAlign = 'left'; x.fillText(new Date(start).toLocaleTimeString('zh-CN', { hour12: false }).slice(0, 5), p.l, H - 4);
     x.textAlign = 'right'; x.fillText('现在', W - p.r, H - 4);
   }
   window.addEventListener('resize', drawChart);
