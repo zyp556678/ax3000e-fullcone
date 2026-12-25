@@ -1,0 +1,71 @@
+# AX3000E Full Cone 插件验证记录
+
+日期：2026-12-25
+设备：小米 AX3000E 原厂固件（OpenWrt 18.06-SNAPSHOT，Linux 4.4.60，ARMv7，IPQ5018）
+
+## 关键状态
+
+- `xt_FULLCONENAT` 模块已加载（`lsmod` 可见）。
+- `nat POSTROUTING` 第 1 条：`FULLCONENAT udp -- * pppoe-wan 0.0.0.0/0 0.0.0.0/0`
+- `nat PREROUTING` 第 1 条：`FULLCONENAT udp -- pppoe-wan * 0.0.0.0/0 0.0.0.0/0`
+- 原厂 fw3 的 `zone_wan_postrouting` 最后一条 `MASQUERADE` 仍在，但排在 FULLCONENAT 之后。
+- `uci show firewall.ax3000e_fullcone`: include / script / path `/data/ax3000e-fullcone/ax3000e-fullcone.sh` / enabled=1 / reload=1
+
+## STUN 过滤测试（stun_filter_test.py）
+
+| 时刻 | 输出 |
+|---|---|
+| 插入 FULLCONENAT 规则后首次跑 | SUMMARY 136 base; 134 reply_change_ip_port; 134 reply_change_port |
+| firewall reload 后 | SUMMARY 130 base; 120 reply_change_ip_port; 123 reply_change_port |
+| 路由器重启后 | SUMMARY 80 base; 80 reply_change_ip_port; 80 reply_change_port |
+| 最终重装并 reload 后 | SUMMARY 136 base; 134 reply_change_ip_port; 133 reply_change_port |
+| 只插 POSTROUTING，关掉小米 DMZ | SUMMARY 107 base; 1 reply_change_ip_port; 0 reply_change_port（不是全锥） |
+| 补上 nat PREROUTING 第 1 条，关掉小米 DMZ | SUMMARY 109 base; 104 reply_change_ip_port; 107 reply_change_port（Full Cone） |
+| 重启路由器后、关掉小米 DMZ | SUMMARY 96 base; 91 reply_change_ip_port; 91 reply_change_port（Full Cone） |
+
+`reply_change_port` 接近于 base 全部回报，是 endpoint-independent filtering 的特征，
+即 Full Cone NAT。
+
+## 计数证据
+
+- 规则刚插入时：0 packets / 0 bytes
+- 跑一轮 STUN 后：347 packets / 23995 bytes
+- 重启后自动加载时：174 packets / 14015 bytes（uptime ~95s）
+- 最终状态：493 packets / 46480 bytes，active_mappings 263，active_flows 405
+
+## 持久化
+
+已执行 `reboot`，约 66 秒后 SSH 回到 192.168.31.1：
+`cat /proc/uptime` = 95.25 50.28；`xt_FULLCONENAT` 已 loaded；
+`nat POSTROUTING` 第 1 条 FULLCONENAT 已自动重新插入。
+
+## DMZ 关闭复测（2026-12-25 10:07）
+
+对照：小米 AX3000E 的 DMZ 原本指向 GL-MT3000 的 WAN 192.168.31.144，用来绕过上游 NAT。
+
+- 只插 POSTROUTING、临时 `dmz_off`：`107 base; 1 reply_change_ip_port; 0 reply_change_port`
+  → 仍是地址/端口受限，不行。
+- 发现 upstream README 的基本用法要求同时有 `iptables -t nat -I PREROUTING 1 -p udp -i pppoe-wan -j FULLCONENAT`。
+  手动补上后仍 `dmz_off`：`109 base; 104 reply_change_ip_port; 107 reply_change_port`
+  → endpoint-independent filtering，Full Cone，**不需要 DMZ**。
+- 随后已把 PREROUTING 规则加入插件的 start/remove 流程（重新打包并重装），DMZ 已恢复为
+  status=1/ip=192.168.31.144。
+- 更新后的插件 `reboot` 后约 54 秒 SSH 回来（`/proc/uptime` 88.40 47.86）：nat POSTROUTING 与
+  nat PREROUTING 的 FULLCONENAT 都是第 1 条（由 fw3 include 自动重建）。再次 `dmz_off` 测：
+  `96 base; 91 reply_change_ip_port; 91 reply_change_port` → Full Cone，**不需要 DMZ**；
+  测试后 DMZ 已恢复 status=1/ip=192.168.31.144。
+
+## 前端界面验证（2026-12-25 10:27–10:28，插件 v1.1.0）
+
+- 新包：`ax3000e-fullcone-plugin.tar.gz`（插件 v1.1.0）；以下为部署后的实测。
+- `http://192.168.31.1/ax3000e-fullcone/` → 200 text/html（17025 字节页面，无外网资源）；
+  `/ax3000e-fullcone/api/status` → 200 JSON：active true、module_loaded true、post/pre first true、wan pppoe-wan。
+- 无 token POST `/api/disable` → 403 `{"ok":false,"error":"invalid token"}`。
+- 带 token `POST /api/disable` → 200：active false、module_loaded false、post/pre 无规则、uci_enabled false；
+  随后 `POST /api/enable` → 200：active true、module_loaded true、post/pre first true、uci_enabled true。
+- 切换后 `stun_filter_test.py`: `SUMMARY 134 base; 132 reply_change_ip_port; 132 reply_change_port` → Full Cone。
+- 模拟 /etc（ramfs）重启清空：删除 `/etc/nginx/conf.d/ax3000e-fullcone.conf` 后 `/etc/init.d/firewall reload`
+  → 文件自动重建（1162 字节）、`nginx -t` OK、页面仍 200。未真正 reboot（按用户要求先问）。
+- 原小米管理页 `http://192.168.31.1/` 仍 200；`/etc/nginx/conf.d/80.conf` 的 localhost server 未被改动。
+- 10:30 修正：流量大了以后 `iptables -v` 会把字节数显示成 `269K`，`api.lua` 的 `%d+` 解析不到，误报 PREROUTING 未生效。`api.lua` 的 IPT 命令已加 `-x`（数字原样输出），重装后 `active:true`、`pre.first:true`、`post.first:true`。
+- 390px 设备模拟（CDP `Emulation.setDeviceMetricsOverride`）下 `innerWidth=390, scrollWidth=390, 溢出元素=0`；桌面 1280px 与手机截图均复拍通过。
